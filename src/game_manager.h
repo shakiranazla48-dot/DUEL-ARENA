@@ -23,6 +23,7 @@ private:
     Player *player2 = nullptr;
 
     Button *play_again_button = nullptr;
+    Button *back_to_menu_button = nullptr;
 
     ScreenFlash *screen_flash = nullptr;
     VictoryEffect *victory_effect = nullptr;
@@ -51,6 +52,8 @@ private:
     float round_duration = 120.0f;
 
     void restart_game();
+    void return_to_main_menu();
+
     String format_time() const;
 
     void show_victory(String text, Color color);
