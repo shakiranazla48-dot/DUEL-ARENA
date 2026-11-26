@@ -4,6 +4,7 @@
 
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/classes/input.hpp>
+#include <godot_cpp/classes/viewport.hpp>
 
 using namespace godot;
 
@@ -15,105 +16,33 @@ Player::~Player() {
 
 void Player::_bind_methods() {
 
-    ClassDB::bind_method(
-        D_METHOD("set_control_scheme", "value"),
-        &Player::set_control_scheme
-    );
+    ClassDB::bind_method(D_METHOD("set_control_scheme", "value"), &Player::set_control_scheme);
+    ClassDB::bind_method(D_METHOD("get_control_scheme"), &Player::get_control_scheme);
 
-    ClassDB::bind_method(
-        D_METHOD("get_control_scheme"),
-        &Player::get_control_scheme
-    );
+    ClassDB::bind_method(D_METHOD("set_robot_color", "value"), &Player::set_robot_color);
+    ClassDB::bind_method(D_METHOD("get_robot_color"), &Player::get_robot_color);
 
-    ClassDB::bind_method(
-        D_METHOD("set_robot_color", "value"),
-        &Player::set_robot_color
-    );
+    ClassDB::bind_method(D_METHOD("set_health", "value"), &Player::set_health);
+    ClassDB::bind_method(D_METHOD("get_health"), &Player::get_health);
 
-    ClassDB::bind_method(
-        D_METHOD("get_robot_color"),
-        &Player::get_robot_color
-    );
+    ClassDB::bind_method(D_METHOD("set_max_health", "value"), &Player::set_max_health);
+    ClassDB::bind_method(D_METHOD("get_max_health"), &Player::get_max_health);
 
-    ClassDB::bind_method(
-        D_METHOD("set_health", "value"),
-        &Player::set_health
-    );
+    ClassDB::bind_method(D_METHOD("take_damage", "amount"), &Player::take_damage);
+    ClassDB::bind_method(D_METHOD("heal", "amount"), &Player::heal);
+    ClassDB::bind_method(D_METHOD("is_alive"), &Player::is_alive);
 
-    ClassDB::bind_method(
-        D_METHOD("get_health"),
-        &Player::get_health
-    );
+    ClassDB::bind_method(D_METHOD("activate_shield", "duration"), &Player::activate_shield);
+    ClassDB::bind_method(D_METHOD("clear_shield"), &Player::clear_shield);
+    ClassDB::bind_method(D_METHOD("has_shield"), &Player::has_shield);
 
-    ClassDB::bind_method(
-        D_METHOD("set_max_health", "value"),
-        &Player::set_max_health
-    );
-
-    ClassDB::bind_method(
-        D_METHOD("get_max_health"),
-        &Player::get_max_health
-    );
-
-    ClassDB::bind_method(
-        D_METHOD("take_damage", "amount"),
-        &Player::take_damage
-    );
-
-    ClassDB::bind_method(
-        D_METHOD("heal", "amount"),
-        &Player::heal
-    );
-
-    ClassDB::bind_method(
-        D_METHOD("is_alive"),
-        &Player::is_alive
-    );
-
-    // SHIELD BINDINGS
-    ClassDB::bind_method(
-        D_METHOD("activate_shield", "duration"),
-        &Player::activate_shield
-    );
-
-    ClassDB::bind_method(
-        D_METHOD("clear_shield"),
-        &Player::clear_shield
-    );
-
-    ClassDB::bind_method(
-        D_METHOD("has_shield"),
-        &Player::has_shield
-    );
-
-    ADD_PROPERTY(
-        PropertyInfo(Variant::INT, "control_scheme"),
-        "set_control_scheme",
-        "get_control_scheme"
-    );
-
-    ADD_PROPERTY(
-        PropertyInfo(Variant::COLOR, "robot_color"),
-        "set_robot_color",
-        "get_robot_color"
-    );
-
-    ADD_PROPERTY(
-        PropertyInfo(Variant::INT, "max_health"),
-        "set_max_health",
-        "get_max_health"
-    );
-
-    ADD_PROPERTY(
-        PropertyInfo(Variant::INT, "health"),
-        "set_health",
-        "get_health"
-    );
+    ADD_PROPERTY(PropertyInfo(Variant::INT, "control_scheme"), "set_control_scheme", "get_control_scheme");
+    ADD_PROPERTY(PropertyInfo(Variant::COLOR, "robot_color"), "set_robot_color", "get_robot_color");
+    ADD_PROPERTY(PropertyInfo(Variant::INT, "max_health"), "set_max_health", "get_max_health");
+    ADD_PROPERTY(PropertyInfo(Variant::INT, "health"), "set_health", "get_health");
 }
 
-// =====================================
 // CONTROL SCHEME
-// =====================================
 
 void Player::set_control_scheme(int value) {
     control_scheme = value;
@@ -123,9 +52,7 @@ int Player::get_control_scheme() const {
     return control_scheme;
 }
 
-// =====================================
 // ROBOT COLOR
-// =====================================
 
 void Player::set_robot_color(Color value) {
     robot_color = value;
@@ -136,9 +63,7 @@ Color Player::get_robot_color() const {
     return robot_color;
 }
 
-// =====================================
 // HEALTH SYSTEM
-// =====================================
 
 void Player::set_health(int value) {
     health = CLAMP(value, 0, max_health);
@@ -155,14 +80,11 @@ void Player::set_max_health(int value) {
     queue_redraw();
 }
 
-// FIX: GET MAX HEALTH
 int Player::get_max_health() const {
     return max_health;
 }
 
-// =====================================
 // DAMAGE SYSTEM
-// =====================================
 
 void Player::take_damage(int amount) {
 
@@ -170,7 +92,6 @@ void Player::take_damage(int amount) {
         return;
     }
 
-    // SHIELD BLOCKS DAMAGE
     if (shield_active) {
         return;
     }
@@ -178,9 +99,7 @@ void Player::take_damage(int amount) {
     set_health(health - amount);
 }
 
-// =====================================
 // HEAL SYSTEM
-// =====================================
 
 void Player::heal(int amount) {
 
@@ -191,9 +110,7 @@ void Player::heal(int amount) {
     set_health(health + amount);
 }
 
-// =====================================
 // SHIELD SYSTEM
-// =====================================
 
 void Player::activate_shield(float duration) {
 
@@ -219,25 +136,19 @@ bool Player::has_shield() const {
     return shield_active;
 }
 
-// =====================================
-// CHECK PLAYER STATUS
-// =====================================
+// PLAYER STATUS
 
 bool Player::is_alive() const {
     return health > 0;
 }
 
-// =====================================
 // READY
-// =====================================
 
 void Player::_ready() {
     queue_redraw();
 }
 
-// =====================================
 // SHOOT SYSTEM
-// =====================================
 
 void Player::shoot() {
 
@@ -268,9 +179,7 @@ void Player::shoot() {
     );
 }
 
-// =====================================
 // MOVEMENT SYSTEM
-// =====================================
 
 void Player::_physics_process(double delta) {
 
@@ -310,10 +219,7 @@ void Player::_physics_process(double delta) {
         if (input->is_key_pressed(Key::KEY_D))
             direction.x += 1.0f;
 
-        if (
-            input->is_key_pressed(Key::KEY_F) &&
-            shoot_cooldown <= 0.0
-        ) {
+        if (input->is_key_pressed(Key::KEY_F) && shoot_cooldown <= 0.0) {
             shoot();
             shoot_cooldown = shoot_delay;
         }
@@ -334,10 +240,7 @@ void Player::_physics_process(double delta) {
         if (input->is_key_pressed(Key::KEY_RIGHT))
             direction.x += 1.0f;
 
-        if (
-            input->is_key_pressed(Key::KEY_ENTER) &&
-            shoot_cooldown <= 0.0
-        ) {
+        if (input->is_key_pressed(Key::KEY_ENTER) && shoot_cooldown <= 0.0) {
             shoot();
             shoot_cooldown = shoot_delay;
         }
@@ -356,47 +259,48 @@ void Player::_physics_process(double delta) {
     set_velocity(direction * speed);
     move_and_slide();
 
-    // ARENA BOUNDARIES AND CENTER WALL
+    // DYNAMIC ARENA BOUNDARIES
+    Vector2 viewport_size = get_viewport_rect().size;
+
+    const float arena_width = viewport_size.x;
+    const float arena_height = viewport_size.y;
+
+    const float player_radius = 25.0f;
+    const float middle_wall = arena_width / 2.0f;
+
     Vector2 player_position = get_position();
 
-    const float ARENA_WIDTH = 1000.0f;
-    const float ARENA_HEIGHT = 600.0f;
-    const float PLAYER_RADIUS = 25.0f;
-    const float MIDDLE_WALL = ARENA_WIDTH / 2.0f;
-
-    // PLAYER 1: LEFT AREA
+    // PLAYER 1: LEFT SIDE
     if (control_scheme == 0) {
 
         player_position.x = CLAMP(
             player_position.x,
-            PLAYER_RADIUS,
-            MIDDLE_WALL - PLAYER_RADIUS
+            player_radius,
+            middle_wall - player_radius
         );
     }
 
-    // PLAYER 2: RIGHT AREA
+    // PLAYER 2: RIGHT SIDE
     else {
 
         player_position.x = CLAMP(
             player_position.x,
-            MIDDLE_WALL + PLAYER_RADIUS,
-            ARENA_WIDTH - PLAYER_RADIUS
+            middle_wall + player_radius,
+            arena_width - player_radius
         );
     }
 
-    // TOP AND BOTTOM BOUNDARIES
+    // TOP AND BOTTOM
     player_position.y = CLAMP(
         player_position.y,
-        PLAYER_RADIUS,
-        ARENA_HEIGHT - PLAYER_RADIUS
+        player_radius,
+        arena_height - player_radius
     );
 
     set_position(player_position);
 }
 
-// =====================================
 // ROBOT DRAWING
-// =====================================
 
 void Player::_draw() {
 
@@ -422,17 +326,8 @@ void Player::_draw() {
     );
 
     // EYES
-    draw_circle(
-        Vector2(-7, -3),
-        3.5f,
-        Color(0.02f, 0.1f, 0.25f)
-    );
-
-    draw_circle(
-        Vector2(7, -3),
-        3.5f,
-        Color(0.02f, 0.1f, 0.25f)
-    );
+    draw_circle(Vector2(-7, -3), 3.5f, Color(0.02f, 0.1f, 0.25f));
+    draw_circle(Vector2(7, -3), 3.5f, Color(0.02f, 0.1f, 0.25f));
 
     // MOUTH
     draw_line(
@@ -444,16 +339,10 @@ void Player::_draw() {
 
     // HEALTH BAR
     float bar_width = 60.0f;
-    float health_ratio =
-        float(health) / float(max_health);
+    float health_ratio = float(health) / float(max_health);
 
     draw_rect(
-        Rect2(
-            -bar_width / 2,
-            -42,
-            bar_width,
-            7
-        ),
+        Rect2(-bar_width / 2, -42, bar_width, 7),
         Color(0.15f, 0.05f, 0.08f)
     );
 
@@ -467,26 +356,19 @@ void Player::_draw() {
     }
 
     draw_rect(
-        Rect2(
-            -bar_width / 2,
-            -42,
-            bar_width * health_ratio,
-            7
-        ),
+        Rect2(-bar_width / 2, -42, bar_width * health_ratio, 7),
         health_color
     );
 
     // SHIELD VISUAL EFFECT
     if (shield_active) {
 
-        // BLUE ENERGY GLOW
         draw_circle(
             Vector2(0, 0),
             34.0f,
             Color(0.0f, 0.65f, 1.0f, 0.12f)
         );
 
-        // OUTER SHIELD
         draw_arc(
             Vector2(0, 0),
             31.0f,
@@ -498,7 +380,6 @@ void Player::_draw() {
             true
         );
 
-        // INNER SHIELD
         draw_arc(
             Vector2(0, 0),
             26.0f,
