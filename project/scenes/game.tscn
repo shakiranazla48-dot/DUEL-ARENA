@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://dtvh1mgpsbl6n"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_htemk"]
+radius = 22.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_14cdr"]
+radius = 22.0
+
+[node name="main" type="Node2D" unique_id=574927715]
+
+[node name="Arena" type="Arena" parent="." unique_id=1802946119]
+
+[node name="Player" type="Player" parent="." unique_id=496873221]
+position = Vector2(629.89087, 334.3934)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player" unique_id=151865292]
+shape = SubResource("CircleShape2D_htemk")
+
+[node name="Player2" type="Player" parent="." unique_id=548696665]
+control_scheme = 1
+robot_color = Color(0.8522492, 0.07359076, 0.6320192, 1)
+position = Vector2(420, 300)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player2" unique_id=1506764256]
+shape = SubResource("CircleShape2D_14cdr")
+
+[node name="GameManager" type="GameManager" parent="." unique_id=364390476]

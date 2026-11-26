@@ -1,0 +1,26 @@
+
+# Godot cache and temporary files
+.godot/
+.import/
+.export/
+
+# Build temporary files
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.tmp
+
+# Visual Studio
+.vs/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# SCons build cache
+.sconsign.dblite
+
+project/bin/~*.dll
