@@ -14,6 +14,7 @@ class ScreenFlash;
 class VictoryEffect;
 class HealthOrb;
 class ShieldOrb;
+class AudioStreamPlayer;
 
 class GameManager : public Node2D {
     GDCLASS(GameManager, Node2D)
@@ -28,15 +29,16 @@ private:
     ScreenFlash *screen_flash = nullptr;
     VictoryEffect *victory_effect = nullptr;
 
+    AudioStreamPlayer *victory_audio = nullptr;
+    AudioStreamPlayer *background_audio = nullptr;
+
     // HEALTH ORB SYSTEM
     HealthOrb *health_orb = nullptr;
-
     float health_orb_timer = 0.0f;
     float health_orb_interval = 8.0f;
 
     // SHIELD ORB SYSTEM
     ShieldOrb *shield_orb = nullptr;
-
     float shield_orb_timer = 0.0f;
     float shield_orb_interval = 12.0f;
 
@@ -53,18 +55,16 @@ private:
 
     void restart_game();
     void return_to_main_menu();
-
     String format_time() const;
-
     void show_victory(String text, Color color);
 
-    // HEALTH ORB FUNCTIONS
     void spawn_health_orb();
     void clear_health_orb();
 
-    // SHIELD ORB FUNCTIONS
     void spawn_shield_orb();
     void clear_shield_orb();
+
+    void update_button_positions();
 
 protected:
     static void _bind_methods();
@@ -78,7 +78,6 @@ public:
     void _draw() override;
 
     void check_winner();
-
     void flash_screen(Color color);
 };
 

@@ -8,6 +8,8 @@
 
 namespace godot {
 
+class AudioStreamPlayer;
+
 class Player : public CharacterBody2D {
     GDCLASS(Player, CharacterBody2D)
 
@@ -27,6 +29,10 @@ private:
     // SHIELD SYSTEM
     bool shield_active = false;
     float shield_time_left = 0.0f;
+
+    // SOUND SYSTEM
+    AudioStreamPlayer *shoot_audio = nullptr;
+    AudioStreamPlayer *hit_audio = nullptr;
 
     void shoot();
 

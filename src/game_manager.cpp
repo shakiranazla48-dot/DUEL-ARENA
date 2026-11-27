@@ -12,9 +12,12 @@
 #include <godot_cpp/classes/theme_db.hpp>
 #include <godot_cpp/classes/font.hpp>
 #include <godot_cpp/classes/button.hpp>
-#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/classes/audio_stream_player.hpp>
+#include <godot_cpp/classes/audio_stream.hpp>
+#include <godot_cpp/classes/resource_loader.hpp>
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
+#include <godot_cpp/variant/array.hpp>
 
 using namespace godot;
 
@@ -41,13 +44,17 @@ void GameManager::_ready() {
         return;
     }
 
+    Vector2 screen_size = get_viewport_rect().size;
+
+    player1->set_position(Vector2(screen_size.x * 0.25f, screen_size.y * 0.5f));
+    player2->set_position(Vector2(screen_size.x * 0.75f, screen_size.y * 0.5f));
+
     screen_flash = memnew(ScreenFlash);
     add_child(screen_flash);
 
     // PLAY AGAIN BUTTON
     play_again_button = memnew(Button);
     play_again_button->set_text("PLAY AGAIN");
-    play_again_button->set_position(Vector2(290, 390));
     play_again_button->set_size(Vector2(200, 55));
     play_again_button->set_visible(false);
     add_child(play_again_button);
@@ -60,7 +67,6 @@ void GameManager::_ready() {
     // BACK TO MAIN MENU BUTTON
     back_to_menu_button = memnew(Button);
     back_to_menu_button->set_text("BACK TO MAIN MENU");
-    back_to_menu_button->set_position(Vector2(510, 390));
     back_to_menu_button->set_size(Vector2(200, 55));
     back_to_menu_button->set_visible(false);
     add_child(back_to_menu_button);
@@ -70,18 +76,68 @@ void GameManager::_ready() {
         Callable(this, "return_to_main_menu")
     );
 
+    // VICTORY SOUND
+    victory_audio = memnew(AudioStreamPlayer);
+    add_child(victory_audio);
+
+    Ref<AudioStream> victory_sound =
+        ResourceLoader::get_singleton()->load("res://audio/victory.wav");
+
+    if (victory_sound.is_valid()) {
+        victory_audio->set_stream(victory_sound);
+        victory_audio->set_volume_db(-5.0f);
+    }
+
+    // BACKGROUND MUSIC
+    background_audio = memnew(AudioStreamPlayer);
+    add_child(background_audio);
+
+    Ref<AudioStream> background_sound =
+        ResourceLoader::get_singleton()->load("res://audio/background.wav");
+
+    if (background_sound.is_valid()) {
+        background_audio->set_stream(background_sound);
+        background_audio->set_volume_db(-18.0f);
+        background_audio->play();
+    }
+
     match_time = round_duration;
     health_orb_timer = 0.0f;
     shield_orb_timer = 0.0f;
 
+    update_button_positions();
+
     UtilityFunctions::print("HEALTH ORB SYSTEM AKTIF!");
     UtilityFunctions::print("SHIELD ORB SYSTEM AKTIF!");
     UtilityFunctions::print("NEON CYBER HUD AKTIF!");
+    UtilityFunctions::print("SOUND SYSTEM AKTIF!");
 
     queue_redraw();
 }
 
+void GameManager::update_button_positions() {
+    if (play_again_button == nullptr || back_to_menu_button == nullptr) {
+        return;
+    }
+
+    Vector2 screen_size = get_viewport_rect().size;
+
+    float panel_width = 500.0f;
+    float button_width = 200.0f;
+    float button_gap = 20.0f;
+
+    float panel_x = (screen_size.x - panel_width) / 2.0f;
+    float start_x = panel_x + (panel_width - (button_width * 2.0f + button_gap)) / 2.0f;
+
+    float button_y = 390.0f;
+
+    play_again_button->set_position(Vector2(start_x, button_y));
+    back_to_menu_button->set_position(Vector2(start_x + button_width + button_gap, button_y));
+}
+
 void GameManager::_process(double delta) {
+    update_button_positions();
+
     if (!game_over && timer_running) {
         match_time -= float(delta);
 
@@ -154,22 +210,31 @@ void GameManager::spawn_health_orb() {
         return;
     }
 
+    Vector2 screen_size = get_viewport_rect().size;
+
     health_orb = memnew(HealthOrb);
 
+    float middle = screen_size.x * 0.5f;
     float x;
-    float y = UtilityFunctions::randf_range(130.0, 540.0);
+    float y = UtilityFunctions::randf_range(
+        150.0f,
+        MAX(155.0f, screen_size.y - 60.0f)
+    );
 
-    if (UtilityFunctions::randf() < 0.5) {
-        x = UtilityFunctions::randf_range(80.0, 430.0);
+    if (UtilityFunctions::randf() < 0.5f) {
+        x = UtilityFunctions::randf_range(80.0f, MAX(85.0f, middle - 70.0f));
     }
     else {
-        x = UtilityFunctions::randf_range(570.0, 920.0);
+        x = UtilityFunctions::randf_range(
+            MIN(screen_size.x - 80.0f, middle + 70.0f),
+            MAX(85.0f, screen_size.x - 80.0f)
+        );
     }
 
     health_orb->set_position(Vector2(x, y));
     get_parent()->add_child(health_orb);
-    health_orb_timer = 0.0f;
 
+    health_orb_timer = 0.0f;
     UtilityFunctions::print("HEALTH ORB MUNCUL!");
 }
 
@@ -187,22 +252,31 @@ void GameManager::spawn_shield_orb() {
         return;
     }
 
+    Vector2 screen_size = get_viewport_rect().size;
+
     shield_orb = memnew(ShieldOrb);
 
+    float middle = screen_size.x * 0.5f;
     float x;
-    float y = UtilityFunctions::randf_range(130.0, 540.0);
+    float y = UtilityFunctions::randf_range(
+        150.0f,
+        MAX(155.0f, screen_size.y - 60.0f)
+    );
 
     if (UtilityFunctions::randf() < 0.5f) {
-        x = UtilityFunctions::randf_range(80.0, 430.0);
+        x = UtilityFunctions::randf_range(80.0f, MAX(85.0f, middle - 70.0f));
     }
     else {
-        x = UtilityFunctions::randf_range(570.0, 920.0);
+        x = UtilityFunctions::randf_range(
+            MIN(screen_size.x - 80.0f, middle + 70.0f),
+            MAX(85.0f, screen_size.x - 80.0f)
+        );
     }
 
     shield_orb->set_position(Vector2(x, y));
     get_parent()->add_child(shield_orb);
-    shield_orb_timer = 0.0f;
 
+    shield_orb_timer = 0.0f;
     UtilityFunctions::print("SHIELD ORB MUNCUL!");
 }
 
@@ -256,6 +330,11 @@ void GameManager::show_victory(String text, Color color) {
         victory_effect = nullptr;
     }
 
+    if (victory_audio != nullptr && victory_audio->get_stream().is_valid()) {
+        victory_audio->stop();
+        victory_audio->play();
+    }
+
     victory_effect = memnew(VictoryEffect);
     add_child(victory_effect);
     victory_effect->play_victory(text, color);
@@ -299,11 +378,13 @@ void GameManager::restart_game() {
         }
     }
 
+    Vector2 screen_size = get_viewport_rect().size;
+
     player1->set_health(player1->get_max_health());
     player2->set_health(player2->get_max_health());
 
-    player1->set_position(Vector2(250, 300));
-    player2->set_position(Vector2(750, 300));
+    player1->set_position(Vector2(screen_size.x * 0.25f, screen_size.y * 0.5f));
+    player2->set_position(Vector2(screen_size.x * 0.75f, screen_size.y * 0.5f));
 
     player1->set_velocity(Vector2(0, 0));
     player2->set_velocity(Vector2(0, 0));
@@ -324,14 +405,20 @@ void GameManager::restart_game() {
         victory_effect = nullptr;
     }
 
+    if (victory_audio != nullptr) {
+        victory_audio->stop();
+    }
+
+    update_button_positions();
     queue_redraw();
 }
 
-// BACK TO MAIN MENU
 void GameManager::return_to_main_menu() {
-    get_tree()->change_scene_to_file(
-        "res://scenes/main_menu.tscn"
-    );
+    if (background_audio != nullptr) {
+        background_audio->stop();
+    }
+
+    get_tree()->change_scene_to_file("res://scenes/main_menu.tscn");
 }
 
 void GameManager::flash_screen(Color color) {
@@ -355,30 +442,26 @@ void GameManager::_draw() {
     const Color dark(0.015f, 0.025f, 0.09f, 0.96f);
     const Color bar_bg(0.08f, 0.12f, 0.20f);
 
-    // TOP HUD BACKGROUND
+    // TOP HUD
     draw_rect(Rect2(0, 0, screen_size.x, 100), dark);
     draw_rect(Rect2(0, 0, screen_size.x, 3), Color(0.0f, 0.65f, 1.0f, 0.9f));
     draw_rect(Rect2(0, 97, screen_size.x, 3), Color(0.0f, 0.65f, 1.0f, 0.7f));
 
     // PLAYER 1 HUD
     if (player1 != nullptr) {
-        float max_hp = float(player1->get_max_health());
-        float ratio = 0.0f;
-
-        if (max_hp > 0.0f) {
-            ratio = float(player1->get_health()) / max_hp;
-        }
+        float ratio = float(player1->get_health()) /
+            MAX(1.0f, float(player1->get_max_health()));
 
         ratio = MAX(0.0f, MIN(1.0f, ratio));
+
         float hp_width = 280.0f * ratio;
 
         draw_string(font, Vector2(55, 28), "PLAYER 1",
             HORIZONTAL_ALIGNMENT_LEFT, -1, 19, cyan);
 
         draw_rect(Rect2(55, 40, 280, 19), bar_bg);
-        draw_rect(Rect2(55, 40, hp_width, 19), Color(0.0f, 0.65f, 1.0f, 0.25f));
         draw_rect(Rect2(55, 43, hp_width, 13), cyan);
-        draw_rect(Rect2(55, 40, 280, 19), Color(0.2f, 0.85f, 1.0f, 0.9f), false, 2.0f);
+        draw_rect(Rect2(55, 40, 280, 19), cyan, false, 2.0f);
 
         draw_string(font, Vector2(55, 81),
             "HP: " + String::num_int64(player1->get_health()) +
@@ -392,12 +475,8 @@ void GameManager::_draw() {
 
     // PLAYER 2 HUD
     if (player2 != nullptr) {
-        float max_hp = float(player2->get_max_health());
-        float ratio = 0.0f;
-
-        if (max_hp > 0.0f) {
-            ratio = float(player2->get_health()) / max_hp;
-        }
+        float ratio = float(player2->get_health()) /
+            MAX(1.0f, float(player2->get_max_health()));
 
         ratio = MAX(0.0f, MIN(1.0f, ratio));
 
@@ -408,9 +487,8 @@ void GameManager::_draw() {
             HORIZONTAL_ALIGNMENT_LEFT, -1, 19, pink);
 
         draw_rect(Rect2(hp_x, 40, 280, 19), bar_bg);
-        draw_rect(Rect2(hp_x, 40, hp_width, 19), Color(1.0f, 0.1f, 0.5f, 0.25f));
         draw_rect(Rect2(hp_x, 43, hp_width, 13), pink);
-        draw_rect(Rect2(hp_x, 40, 280, 19), Color(1.0f, 0.4f, 0.75f, 0.9f), false, 2.0f);
+        draw_rect(Rect2(hp_x, 40, 280, 19), pink, false, 2.0f);
 
         draw_string(font, Vector2(hp_x, 81),
             "HP: " + String::num_int64(player2->get_health()) +
@@ -422,12 +500,17 @@ void GameManager::_draw() {
             HORIZONTAL_ALIGNMENT_LEFT, -1, 15, pink);
     }
 
-    // CENTER MATCH TIMER
+    // CENTER TIMER
     float center_x = screen_size.x / 2.0f;
 
-    draw_rect(Rect2(center_x - 76, 10, 152, 72), Color(0.0f, 0.65f, 1.0f, 0.12f));
-    draw_rect(Rect2(center_x - 68, 14, 136, 62), Color(0.035f, 0.07f, 0.16f, 1.0f));
-    draw_rect(Rect2(center_x - 68, 14, 136, 62), Color(0.15f, 0.65f, 1.0f, 0.9f), false, 2.0f);
+    draw_rect(Rect2(center_x - 76, 10, 152, 72),
+        Color(0.0f, 0.65f, 1.0f, 0.12f));
+
+    draw_rect(Rect2(center_x - 68, 14, 136, 62),
+        Color(0.035f, 0.07f, 0.16f, 1.0f));
+
+    draw_rect(Rect2(center_x - 68, 14, 136, 62),
+        Color(0.15f, 0.65f, 1.0f, 0.9f), false, 2.0f);
 
     draw_string(font, Vector2(center_x - 22, 32), "TIME",
         HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.5f, 0.8f, 1.0f));
@@ -443,7 +526,7 @@ void GameManager::_draw() {
 
     // MATCH RESULTS
     if (game_over) {
-        float panel_x = screen_size.x / 2.0f - 250.0f;
+        float panel_x = center_x - 250.0f;
         float panel_y = 155.0f;
 
         draw_rect(Rect2(panel_x - 5, panel_y - 5, 510, 320),
