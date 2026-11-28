@@ -1,0 +1,171 @@
+name: Build and publish DUEL ARENA Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - web-export-preparation
+    paths:
+      - "project/**"
+      - "src/**"
+      - "godot-cpp"
+      - "SConstruct"
+      - ".github/workflows/web-export.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout DUEL ARENA and godot-cpp
+        uses: actions/checkout@v4
+        with:
+          ref: web-export-preparation
+          submodules: recursive
+
+      - name: Checkout matching Godot engine source
+        uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot
+          ref: 4.7.2-stable
+          path: godot
+
+      - name: Set up Python and build tools
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config scons xz-utils unzip
+
+      - name: Install the Emscripten version required by Godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          EMSDK_VERSION="$(tr -d '\r\n' < godot/misc/scripts/emscripten-version)"
+          echo "Using Emscripten ${EMSDK_VERSION}"
+          git clone https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
+          echo "$RUNNER_TEMP/emsdk" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/emsdk/upstream/emscripten" >> "$GITHUB_PATH"
+          echo "EMSDK=$RUNNER_TEMP/emsdk" >> "$GITHUB_ENV"
+
+      - name: Build Godot Web template with GDExtension support
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$EMSDK/emsdk_env.sh"
+          cd godot
+          scons platform=web dlink_enabled=yes target=template_release -j2
+          test -f bin/godot.web.template_release.wasm32.dlink.zip
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          cp bin/godot.web.template_release.wasm32.dlink.zip \
+            "$HOME/.local/share/godot/export_templates/4.7.2.stable/web_dlink_release.zip"
+
+      - name: Build DUEL ARENA C++ GDExtension for WebAssembly
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$EMSDK/emsdk_env.sh"
+          scons platform=web target=template_release arch=wasm32 -j2
+          test -s project/bin/duel_arena.wasm
+
+      - name: Download matching Godot editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 \
+            "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip" \
+            -o "$RUNNER_TEMP/godot-editor.zip"
+          mkdir -p "$RUNNER_TEMP/godot-editor"
+          unzip -q "$RUNNER_TEMP/godot-editor.zip" -d "$RUNNER_TEMP/godot-editor"
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot-editor" -maxdepth 2 -type f -name 'Godot*' | head -n 1)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+
+      - name: Add Web export preset without changing Windows presets
+        shell: bash
+        run: |
+          cat >> project/export_presets.cfg <<'PRESET'
+
+          [preset.2]
+
+          name="Web"
+          platform="Web"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="export/web/index.html"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+
+          [preset.2.options]
+
+          custom_template/debug=""
+          custom_template/release=""
+          variant/extensions_support=true
+          variant/thread_support=false
+          vram_texture_compression/for_desktop=true
+          vram_texture_compression/for_mobile=false
+          html/export_icon=true
+          html/custom_html_shell=""
+          html/head_include=""
+          html/canvas_resize_policy=2
+          html/focus_canvas_on_start=true
+          html/experimental_virtual_keyboard=false
+          progressive_web_app/enabled=true
+          progressive_web_app/ensure_cross_origin_isolation_headers=true
+          progressive_web_app/offline_page=""
+          progressive_web_app/display=0
+          progressive_web_app/orientation=0
+          progressive_web_app/icon_144x144=""
+          progressive_web_app/icon_180x180=""
+          progressive_web_app/icon_512x512=""
+          progressive_web_app/background_color=Color(0, 0, 0, 1)
+          PRESET
+
+      - name: Import project and export browser build
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --editor --path project --quit
+          mkdir -p build/web
+          "$GODOT_BIN" --headless --path project --export-release Web "$GITHUB_WORKSPACE/build/web/index.html"
+          test -s build/web/index.html
+          find build/web -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload browser build
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+      - name: Publish browser build
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Show playable URL
+        run: |
+          echo "## DUEL ARENA Web build" >> "$GITHUB_STEP_SUMMARY"
+          echo "Published URL: ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
