@@ -1,4 +1,3 @@
-
 [configuration]
 
 entry_symbol = "duel_arena_library_init"
@@ -8,3 +7,4 @@ reloadable = true
 [libraries]
 
 windows.debug.x86_64 = "res://bin/duel_arena.dll"
+web.wasm32 = "res://bin/duel_arena.wasm"
