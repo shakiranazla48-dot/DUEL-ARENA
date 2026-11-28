@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          EMSDK_VERSION="$(tr -d '\r\n' < godot/misc/scripts/emscripten-version)"
+          EMSDK_VERSION="4.0.11"
           echo "Using Emscripten ${EMSDK_VERSION}"
           git clone https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
           "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
@@ -68,7 +68,7 @@ jobs:
           set -euo pipefail
           source "$EMSDK/emsdk_env.sh"
           cd godot
-          scons platform=web dlink_enabled=yes target=template_release -j2
+          scons platform=web dlink_enabled=yes threads=no arch=wasm32 target=template_release -j2
           test -f bin/godot.web.template_release.wasm32.dlink.zip
           mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
           cp bin/godot.web.template_release.wasm32.dlink.zip \
