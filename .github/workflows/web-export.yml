@@ -80,7 +80,7 @@ jobs:
           set -euo pipefail
           source "$EMSDK/emsdk_env.sh"
           scons platform=web target=template_release arch=wasm32 -j2
-          test -s project/bin/duel_arena.wasm
+          test -s project/bin/libduel_arena.wasm
 
       - name: Download matching Godot editor
         shell: bash
