@@ -93,7 +93,8 @@ jobs:
           set -euo pipefail
           scons platform=linux target=template_release arch=x86_64 -j2
           test -s project/bin/libduel_arena.so
-          printf '\nlinux.release.x86_64 = "res://bin/libduel_arena.so"\n' >> project/duel_arena.gdextension
+          printf '\nlinux.debug.x86_64 = "res://bin/libduel_arena.so"\nlinux.release.x86_64 = "res://bin/libduel_arena.so"\n' >> project/duel_arena.gdextension
+          grep -E '^linux\.(debug|release)\.x86_64' project/duel_arena.gdextension
 
       - name: Download matching Godot editor
         shell: bash
@@ -164,10 +165,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --editor --path project --quit
+          "$GODOT_BIN" --headless --editor --path project --quit 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+          if grep -E "Cannot get class '(Arena|Player|GameManager)'|No GDExtension library found|GDExtension dynamic library not found" "$RUNNER_TEMP/godot-import.log"; then
+            echo "Godot could not register DUEL ARENA native classes; refusing to publish a broken build."
+            exit 1
+          fi
           mkdir -p build/web
           "$GODOT_BIN" --headless --path project --export-release Web "$GITHUB_WORKSPACE/build/web/index.html"
           test -s build/web/index.html
+          test -s build/web/libduel_arena.wasm
+          test -s build/web/index.pck
           find build/web -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
 
       - name: Configure GitHub Pages
