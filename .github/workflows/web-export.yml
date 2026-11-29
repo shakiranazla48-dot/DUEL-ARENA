@@ -68,11 +68,16 @@ jobs:
           set -euo pipefail
           source "$EMSDK/emsdk_env.sh"
           cd godot
+          scons platform=web dlink_enabled=yes threads=no arch=wasm32 target=template_debug -j2
           scons platform=web dlink_enabled=yes threads=no arch=wasm32 target=template_release -j2
+          test -f bin/godot.web.template_debug.wasm32.nothreads.dlink.zip
           test -f bin/godot.web.template_release.wasm32.nothreads.dlink.zip
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          mkdir -p "$TEMPLATE_DIR"
+          cp bin/godot.web.template_debug.wasm32.nothreads.dlink.zip \
+            "$TEMPLATE_DIR/web_dlink_nothreads_debug.zip"
           cp bin/godot.web.template_release.wasm32.nothreads.dlink.zip \
-            "$HOME/.local/share/godot/export_templates/4.7.2.stable/web_dlink_release.zip"
+            "$TEMPLATE_DIR/web_dlink_nothreads_release.zip"
 
       - name: Build DUEL ARENA C++ GDExtension for WebAssembly
         shell: bash
