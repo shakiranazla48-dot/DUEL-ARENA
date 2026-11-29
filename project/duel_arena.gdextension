@@ -7,4 +7,4 @@ reloadable = true
 [libraries]
 
 windows.debug.x86_64 = "res://bin/duel_arena.dll"
-web.release.wasm32 = "res://bin/duel_arena.wasm"
+web.release.wasm32 = "res://bin/libduel_arena.wasm"
