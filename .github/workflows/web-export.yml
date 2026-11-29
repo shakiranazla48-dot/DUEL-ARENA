@@ -69,9 +69,9 @@ jobs:
           source "$EMSDK/emsdk_env.sh"
           cd godot
           scons platform=web dlink_enabled=yes threads=no arch=wasm32 target=template_release -j2
-          test -f bin/godot.web.template_release.wasm32.dlink.zip
+          test -f bin/godot.web.template_release.wasm32.nothreads.dlink.zip
           mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
-          cp bin/godot.web.template_release.wasm32.dlink.zip \
+          cp bin/godot.web.template_release.wasm32.nothreads.dlink.zip \
             "$HOME/.local/share/godot/export_templates/4.7.2.stable/web_dlink_release.zip"
 
       - name: Build DUEL ARENA C++ GDExtension for WebAssembly
