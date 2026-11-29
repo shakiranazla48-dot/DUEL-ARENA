@@ -129,8 +129,8 @@ jobs:
 
           [preset.2.options]
 
-          custom_template/debug=""
-          custom_template/release=""
+          custom_template/debug="$TEMPLATE_DIR/web_dlink_nothreads_debug.zip"
+          custom_template/release="$TEMPLATE_DIR/web_dlink_nothreads_release.zip"
           variant/extensions_support=true
           variant/thread_support=false
           vram_texture_compression/for_desktop=true
