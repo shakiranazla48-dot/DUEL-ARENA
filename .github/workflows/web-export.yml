@@ -87,6 +87,14 @@ jobs:
           scons platform=web target=template_release arch=wasm32 -j2
           test -s project/bin/libduel_arena.wasm
 
+      - name: Build Linux host GDExtension for project import
+        shell: bash
+        run: |
+          set -euo pipefail
+          scons platform=linux target=template_release arch=x86_64 -j2
+          test -s project/bin/libduel_arena.so
+          printf '\nlinux.release.x86_64 = "res://bin/libduel_arena.so"\n' >> project/duel_arena.gdextension
+
       - name: Download matching Godot editor
         shell: bash
         run: |
